@@ -24,7 +24,8 @@ if (menuButton && menu) {
 const ambientSettings = {
     movement: 24,       // Deslocamento máximo em pixels, não segue o cursor diretamente.
     inertia: 0.045,     // Quanto menor, mais suave o movimento.
-    particles: 32,      // Quantidade de pontos luminosos.
+    particles: 64,      // Quantidade de pontos luminosos.
+    particleBrightness: 0.65, // Brilho dos pontos (0 a 1).
     rippleDuration: 1300, // Duração da onda em milissegundos.
     rippleRadius: 85,   // Raio máximo da onda.
     rippleOpacity: 0.16 // Intensidade da onda.
@@ -35,6 +36,8 @@ const root = document.documentElement;
 const canvas = document.createElement('canvas');
 canvas.className = 'ambient-canvas';
 canvas.setAttribute('aria-hidden', 'true');
+// Posicionamento também no JS: evita ocupar espaço mesmo com CSS antigo em cache.
+Object.assign(canvas.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none', zIndex: '-1' });
 document.body.prepend(canvas);
 const context = canvas.getContext('2d');
 
@@ -44,11 +47,11 @@ let ripples = [], frame = 0, lastTime = 0;
 const particles = Array.from({ length: ambientSettings.particles }, () => ({
     x: Math.random(), y: Math.random(),
     phase: Math.random() * Math.PI * 2,
-    size: 0.5 + Math.random() * 0.8
+    size: 0.9 + Math.random() * 1.3
 }));
 
 function resizeBackground() {
-    width = window.innerWidth;
+    width = document.documentElement.clientWidth;
     height = window.innerHeight;
     pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * pixelRatio);
@@ -93,12 +96,15 @@ function animateBackground(time) {
     // Partículas ambientais discretas, sem interação direta com a interface.
     for (const particle of particles) {
         const drift = Math.sin(time * 0.0005 + particle.phase);
-        context.fillStyle = `rgba(100, 228, 223, ${0.12 + (drift + 1) * 0.07})`;
+        context.fillStyle = `rgba(100, 228, 223, ${ambientSettings.particleBrightness * (0.65 + (drift + 1) * 0.175)})`;
+        context.shadowColor = "#64e4df";
+        context.shadowBlur = 7;
         context.beginPath();
         context.arc(particle.x * width + x * 0.5, particle.y * height + y * 0.5 + drift * 5, particle.size, 0, Math.PI * 2);
         context.fill();
     }
 
+    context.shadowBlur = 0;
     ripples = ripples.filter(ripple => time - ripple.start < ambientSettings.rippleDuration);
     for (const ripple of ripples) {
         const progress = Math.max(0, (time - ripple.start) / ambientSettings.rippleDuration);
@@ -156,12 +162,3 @@ if ('IntersectionObserver' in window && !motionPreference.matches) {
         // Não esconder seções que já estão visíveis ao carregar a página.
         if (section.getBoundingClientRect().top < window.innerHeight) return;
         section.classList.add('reveal-ready', 'reveal-pending');
-        observer.observe(section);
-    });
-    motionPreference.addEventListener('change', () => {
-        if (motionPreference.matches) {
-            observer.disconnect();
-            document.querySelectorAll('.reveal-pending').forEach(section => section.classList.remove('reveal-pending'));
-        }
-    });
-}
