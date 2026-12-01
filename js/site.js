@@ -70,10 +70,11 @@ function resetPosition() {
     targetY = 0;
 }
 
-// Ondas apenas em espaços livres, nunca em cima de elementos do layout.
+// Ondas no fundo: textos e espaços livres permitem a interação.
+// Controles reais continuam protegidos; a onda nunca fica acima da interface.
 function reactToTap(event) {
     if (motionPreference.matches || event.button !== 0) return;
-    if (event.target.closest('a, button, input, select, textarea, label, [role="button"], nav, .card, .founder, .hero-art, .news, h1, h2, h3, p')) return;
+    if (event.target.closest('a, button, input, select, textarea, label, [role="button"], [contenteditable="true"]')) return;
     reactToPointer(event);
     ripples.push({ x: event.clientX, y: event.clientY, start: performance.now() });
     if (ripples.length > 6) ripples.shift();
@@ -148,17 +149,99 @@ motionPreference.addEventListener('change', updateAnimationState);
 document.addEventListener('visibilitychange', updateAnimationState);
 updateAnimationState();
 
-// ENTRADA SUAVE — seções aparecem uma única vez durante a rolagem.
-if ('IntersectionObserver' in window && !motionPreference.matches) {
-    const observer = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-            if (entry.isIntersecting) {
-                entry.target.classList.remove('reveal-pending');
-                observer.unobserve(entry.target);
+// ANIMAÇÕES DE CONTEÚDO — ajuste a velocidade aqui.
+const contentSettings = {
+    characterDelay: 12, // Milissegundos por letra.
+    maximumDuration: 950, // Limite para textos longos.
+    cardStagger: 100 // Intervalo entre as entradas dos cartões.
+};
+
+// Mantém o texto original acessível e reserva seu espaço desde o início.
+// O efeito visual não altera a largura, as quebras de linha ou as cores.
+function prepareTyping(element) {
+    const original = document.createElement('span');
+    original.className = 'typing-accessible';
+    const visual = document.createElement('span');
+    visual.setAttribute('aria-hidden', 'true');
+    visual.className = 'typing-visual';
+    for (const node of [...element.childNodes]) {
+        original.append(node.cloneNode(true));
+        visual.append(node);
+    }
+    const walker = document.createTreeWalker(visual, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const letters = [];
+    for (const node of nodes) {
+        const fragment = document.createDocumentFragment();
+        for (const character of Array.from(node.textContent)) {
+            if (/\s/.test(character)) {
+                fragment.append(character);
+            } else {
+                const letter = document.createElement('span');
+                letter.className = 'typing-letter';
+                letter.textContent = character;
+                letters.push(letter);
+                fragment.append(letter);
             }
         }
-    }, { threshold: 0.08 });
-    document.querySelectorAll('.section').forEach(section => {
-        // Não esconder seções que já estão visíveis ao carregar a página.
-        if (section.getBoundingClientRect().top < window.innerHeight) return;
-        section.classList.add('reveal-ready', 'reveal-pending');
+        node.replaceWith(fragment);
+    }
+    element.append(original, visual);
+    element.classList.add('typing-pending');
+    return letters;
+}
+
+function startTyping(element, letters) {
+    const interval = Math.min(contentSettings.characterDelay,
+        contentSettings.maximumDuration / Math.max(letters.length, 1));
+    const started = performance.now();
+    let index = 0;
+    function reveal(now) {
+        const count = motionPreference.matches ? letters.length :
+            Math.min(letters.length, Math.floor((now - started) / interval) + 1);
+        while (index < count) letters[index++].classList.add('typed');
+        if (index < letters.length) requestAnimationFrame(reveal);
+        else element.classList.remove('typing-pending');
+    }
+    requestAnimationFrame(reveal);
+}
+
+if ('IntersectionObserver' in window && !motionPreference.matches) {
+    const textAnimations = new Map();
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const element = entry.target;
+            if (textAnimations.has(element)) {
+                startTyping(element, textAnimations.get(element));
+                textAnimations.delete(element);
+            } else {
+                element.classList.remove('card-pending');
+                element.classList.add('card-entered');
+            }
+            observer.unobserve(element);
+        }
+    }, { threshold: 0.16 });
+
+    // Títulos, descrições e citações; não anima o texto de botões ou menus.
+    document.querySelectorAll('main h1, main h2, main h3, main p, main blockquote').forEach(element => {
+        // Indicadores decorativos e atribuições permanecem estáticos.
+        if (element.matches('.eyebrow, .hero-note, .founder p')) return;
+        textAnimations.set(element, prepareTyping(element));
+        observer.observe(element);
+    });
+    document.querySelectorAll('.cards .card, .founder, .news, .hero-art').forEach((card, index) => {
+        card.style.setProperty('--entry-delay', `${(index % 3) * contentSettings.cardStagger}ms`);
+        card.style.setProperty('--float-delay', `${-(index % 3) * 1.3}s`);
+        card.classList.add('card-pending');
+        observer.observe(card);
+    });
+    motionPreference.addEventListener('change', () => {
+        if (!motionPreference.matches) return;
+        observer.disconnect();
+        document.querySelectorAll('.typing-pending').forEach(element => element.classList.remove('typing-pending'));
+        document.querySelectorAll('.card-pending').forEach(card => card.classList.remove('card-pending'));
+        textAnimations.clear();
+    });
+}
