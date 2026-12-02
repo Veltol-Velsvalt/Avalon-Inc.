@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M32 4 57 17v25L32 60 7 42V17Z" fill="#101d2d" stroke="#d9b879" stroke-width="1.6"/>
-  <path d="M15 43 32 12 49 43H40L32 27 24 43Z" fill="none" stroke="#d9b879" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M32 24v28M23 37h18" stroke="#64e4df" stroke-width="2"/>
+  <title>Escudo da Avalon Inc.</title>
+  <!-- Contorno heráldico: ombros largos e base pontiaguda. -->
+  <path d="M32 4 56 11V30C56 43 46 53 32 60 18 53 8 43 8 30V11Z" fill="#101d2d" stroke="#d9b879" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Moldura interna discreta. -->
+  <path d="M32 9 51 15V30C51 40 43 49 32 54 21 49 13 40 13 30V15Z" fill="none" stroke="#d9b879" stroke-opacity=".48" stroke-width=".8"/>
+  <!-- Monograma A e espada, preservando as cores originais. -->
+  <path d="M17 40 32 13 47 40H39L32 26 25 40Z" fill="none" stroke="#d9b879" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32 25V49M23 36H41" fill="none" stroke="#64e4df" stroke-width="2" stroke-linecap="round"/>
 </svg>
