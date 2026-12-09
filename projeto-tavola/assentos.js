@@ -4,7 +4,7 @@
    Coloque a imagem na pasta assentos/. Deixe "" para um assento vago.
    Os títulos e descrições também podem ser editados aqui. */
 const ASSENTOS = [
-  { numero: 1, titulo: "O Rei", ocupante: "", foto: "", descricao: "Aquele que comanda os cavaleiros da Távola e reúne seus juramentos, o que mais deve lutar pelo povo, e que deve ser incorruptível" },
+  { numero: 1, titulo: "O Rei", ocupante: "Veltol Velvet Velsvalt", foto: "VELTOL.jpeg", descricao: "Aquele que comanda os cavaleiros da Távola e reúne seus juramentos, o que mais deve lutar pelo povo, e que deve ser incorruptível" },
   { numero: 2, titulo: "A Vida", ocupante: "", foto: "", descricao: "Reservado a um médico inigualável, é o assento daquele que protege a vida de todos" },
   { numero: 3, titulo: "A Mente", ocupante: "", foto: "", descricao: "Para aquele que consegue controlar a tecnologia como parte de si mesmo e direcioná-la para o bem do povo" },
   { numero: 4, titulo: "O Embaixador", ocupante: "", foto: "", descricao: "Para um com a capacidade de criar a paz mesmo quando ela parece improvável, o embaixador é aquele que impede o conflito e garante a prosperidade" },
